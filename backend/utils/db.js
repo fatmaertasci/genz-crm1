@@ -9,7 +9,7 @@ export const readDB = async () => {
     return JSON.parse(data);
   } catch (error) {
     console.error('Error reading database:', error);
-    return { customers: [], tasks: [], deals: [], payments: [], notes: [], users: [], events: [] };
+    return { customers: [], tasks: [], deals: [], payments: [], notes: [], users: [], events: [], services: [] };
   }
 };
 

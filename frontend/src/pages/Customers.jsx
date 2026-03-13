@@ -4,14 +4,19 @@ import { Plus, Search, Edit2, Trash2, X } from 'lucide-react';
 
 export default function Customers() {
   const [customers, setCustomers] = useState([]);
+  const [services, setServices] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', status: 'Active', activeServices: '' });
 
   const loadCustomers = async () => {
     try {
-      const data = await api.getCustomers();
-      setCustomers(data || []);
+      const [customersData, servicesData] = await Promise.all([
+        api.getCustomers(),
+        api.getServices()
+      ]);
+      setCustomers(customersData || []);
+      setServices(servicesData || []);
     } catch (err) {
       console.error(err);
     }
@@ -155,6 +160,13 @@ export default function Customers() {
               <div>
                 <label className="block text-sm font-medium text-secondary-foreground mb-1.5">Telefon Numarası</label>
                 <input type="text" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-accent-purple/50 focus:ring-1 focus:ring-accent-purple/50 transition-all" placeholder="+1 (555) 000-0000" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-secondary-foreground mb-1.5">İlgili Hizmet / Paket</label>
+                <select value={formData.activeServices} onChange={e => setFormData({...formData, activeServices: e.target.value})} className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-accent-purple/50 focus:ring-1 focus:ring-accent-purple/50 transition-all appearance-none cursor-pointer">
+                  <option value="">Seçiniz... (Opsiyonel)</option>
+                  {services.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                </select>
               </div>
               <div className="pt-5 flex justify-end space-x-3 border-t border-white/5">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-xl text-secondary-foreground hover:text-white hover:bg-white/5 transition-colors font-medium">İptal</button>

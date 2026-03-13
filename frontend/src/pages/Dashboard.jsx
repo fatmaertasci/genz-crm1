@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api';
-import { Users, Briefcase, CheckCircle, Clock, DollarSign, AlertCircle } from 'lucide-react';
+import { Users, Briefcase, CheckCircle, Clock, DollarSign, AlertCircle, X } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 
 const mockChartData = [
@@ -17,6 +17,8 @@ export default function Dashboard() {
   const [stats, setStats] = useState({
     customers: 0, deals: 0, completedJobs: 0, pendingJobs: 0, totalPayments: 0, paymentsDue: 0
   });
+  const [rawData, setRawData] = useState({ customers: [], tasks: [], deals: [], payments: [] });
+  const [selectedDetail, setSelectedDetail] = useState(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -25,13 +27,15 @@ export default function Dashboard() {
           api.getCustomers(), api.getTasks(), api.getDeals(), api.getPayments()
         ]);
         
+        setRawData({ customers: c || [], tasks: t || [], deals: d || [], payments: p || [] });
+
         setStats({
           customers: c.length,
           deals: d.filter(x => x.status === 'Active').length,
           completedJobs: t.filter(x => x.status === 'Completed').length,
           pendingJobs: t.filter(x => x.status !== 'Completed').length,
           totalPayments: p.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0),
-          paymentsDue: p.filter(x => x.status === 'Pending').length,
+          paymentsDue: p.filter(x => x.status === 'Pending' || x.status === 'Overdue').length,
         });
       } catch (err) {
         console.error(err);
@@ -40,10 +44,10 @@ export default function Dashboard() {
     fetchData();
   }, []);
 
-  const StatCard = ({ title, value, icon: Icon, color, iconColor }) => (
-    <div className="glow-card p-6 flex flex-col justify-between min-w-[200px]">
+  const StatCard = ({ title, value, icon: Icon, color, iconColor, onClick }) => (
+    <div onClick={onClick} className="glow-card p-6 flex flex-col justify-between min-w-[200px] cursor-pointer hover:-translate-y-1 transition-transform group">
       <div className="flex items-center justify-between mb-4">
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${color}`}>
+        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${color} group-hover:scale-110 transition-transform`}>
           <Icon size={24} className={iconColor} />
         </div>
       </div>
@@ -53,6 +57,85 @@ export default function Dashboard() {
       </div>
     </div>
   );
+
+  const getDetailContent = () => {
+    if (!selectedDetail) return null;
+
+    let items = [];
+    let renderItem = null;
+
+    switch (selectedDetail.type) {
+      case 'customers':
+        items = rawData.customers;
+        renderItem = (item) => (
+          <div key={item.id} className="p-3 border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors rounded-lg flex justify-between items-center">
+            <div>
+              <div className="font-semibold text-white">{item.name}</div>
+              <div className="text-xs text-secondary-foreground">{item.email}</div>
+            </div>
+            <div className="text-xs px-2 py-1 bg-white/5 rounded-md text-secondary-foreground">{new Date(item.createdAt).toLocaleDateString()}</div>
+          </div>
+        );
+        break;
+      case 'deals':
+        items = rawData.deals.filter(x => x.status === 'Active');
+        renderItem = (item) => (
+          <div key={item.id} className="p-3 border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors rounded-lg flex justify-between items-center">
+            <div>
+              <div className="font-semibold text-white">{item.name}</div>
+              <div className="text-xs text-secondary-foreground">{item.customer}</div>
+            </div>
+            <div className="text-sm font-bold text-purple-400">${item.value?.toLocaleString()}</div>
+          </div>
+        );
+        break;
+      case 'completedJobs':
+        items = rawData.tasks.filter(x => x.status === 'Completed');
+        renderItem = (item) => (
+          <div key={item.id} className="p-3 border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors rounded-lg flex justify-between items-center">
+            <div>
+              <div className="font-semibold text-white line-through opacity-70">{item.title}</div>
+              <div className="text-xs text-emerald-400">Tamamlandı</div>
+            </div>
+          </div>
+        );
+        break;
+      case 'pendingJobs':
+        items = rawData.tasks.filter(x => x.status !== 'Completed');
+        renderItem = (item) => (
+          <div key={item.id} className="p-3 border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors rounded-lg flex justify-between items-center">
+            <div>
+              <div className="font-semibold text-white">{item.title}</div>
+              <div className="text-xs text-orange-400">{item.status}</div>
+            </div>
+            <div className="text-xs text-secondary-foreground">Vade: {item.dueDate || 'Yok'}</div>
+          </div>
+        );
+        break;
+      case 'paymentsDue':
+        items = rawData.payments.filter(x => x.status === 'Pending' || x.status === 'Overdue');
+        renderItem = (item) => (
+          <div key={item.id} className="p-3 border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors rounded-lg flex justify-between items-center">
+            <div>
+              <div className="font-semibold text-white">{item.customer}</div>
+              <div className={`text-xs ${item.status === 'Overdue' ? 'text-rose-400' : 'text-orange-400'}`}>{item.status === 'Overdue' ? 'Gecikmiş' : 'Bekliyor'}</div>
+            </div>
+            <div className="text-sm font-bold text-cyan-400">${item.amount?.toLocaleString()}</div>
+          </div>
+        );
+        break;
+      default:
+        return null;
+    }
+
+    return (
+      <div className="space-y-1 mt-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+        {items.length > 0 ? items.map(renderItem) : (
+          <div className="text-center py-8 text-secondary-foreground text-sm">Kayıt bulunamadı.</div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-8 pb-10">
@@ -68,12 +151,12 @@ export default function Dashboard() {
 
       {/* Widgets */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-        <StatCard title="Toplam Müşteri" value={stats.customers} icon={Users} color="bg-blue-500/10 shadow-[inset_0_0_20px_rgba(59,130,246,0.1)]" iconColor="text-blue-500" />
-        <StatCard title="Aktif Fırsatlar" value={stats.deals} icon={Briefcase} color="bg-purple-500/10 shadow-[inset_0_0_20px_rgba(168,85,247,0.1)]" iconColor="text-purple-500" />
-        <StatCard title="Tamamlanan İşler" value={stats.completedJobs} icon={CheckCircle} color="bg-emerald-500/10 shadow-[inset_0_0_20px_rgba(16,185,129,0.1)]" iconColor="text-emerald-500" />
-        <StatCard title="Bekleyen İşler" value={stats.pendingJobs} icon={Clock} color="bg-orange-500/10 shadow-[inset_0_0_20px_rgba(249,115,22,0.1)]" iconColor="text-orange-500" />
+        <StatCard title="Toplam Müşteri" value={stats.customers} icon={Users} color="bg-blue-500/10 shadow-[inset_0_0_20px_rgba(59,130,246,0.1)]" iconColor="text-blue-500" onClick={() => setSelectedDetail({ type: 'customers', title: 'Tüm Müşteriler' })} />
+        <StatCard title="Aktif Fırsatlar" value={stats.deals} icon={Briefcase} color="bg-purple-500/10 shadow-[inset_0_0_20px_rgba(168,85,247,0.1)]" iconColor="text-purple-500" onClick={() => setSelectedDetail({ type: 'deals', title: 'Aktif Fırsatlar' })} />
+        <StatCard title="Tamamlanan İşler" value={stats.completedJobs} icon={CheckCircle} color="bg-emerald-500/10 shadow-[inset_0_0_20px_rgba(16,185,129,0.1)]" iconColor="text-emerald-500" onClick={() => setSelectedDetail({ type: 'completedJobs', title: 'Tamamlanan İşler' })} />
+        <StatCard title="Bekleyen İşler" value={stats.pendingJobs} icon={Clock} color="bg-orange-500/10 shadow-[inset_0_0_20px_rgba(249,115,22,0.1)]" iconColor="text-orange-500" onClick={() => setSelectedDetail({ type: 'pendingJobs', title: 'Bekleyen İşler Detayı' })} />
         <StatCard title="Toplam Ödemeler" value={`$${stats.totalPayments.toLocaleString()}`} icon={DollarSign} color="bg-cyan-500/10 shadow-[inset_0_0_20px_rgba(6,182,212,0.1)]" iconColor="text-cyan-500" />
-        <StatCard title="Geciken Ödemeler" value={stats.paymentsDue} icon={AlertCircle} color="bg-rose-500/10 shadow-[inset_0_0_20px_rgba(244,63,94,0.1)]" iconColor="text-rose-500" />
+        <StatCard title="Geciken Ödemeler" value={stats.paymentsDue} icon={AlertCircle} color="bg-rose-500/10 shadow-[inset_0_0_20px_rgba(244,63,94,0.1)]" iconColor="text-rose-500" onClick={() => setSelectedDetail({ type: 'paymentsDue', title: 'Bekleyen/Geciken Ödemeler' })} />
       </div>
 
       {/* Charts */}
@@ -129,6 +212,27 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Detail Modal */}
+      {selectedDetail && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-primary/95 border border-white/10 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden relative">
+            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-accent-purple to-accent-indigo"></div>
+            <div className="flex justify-between items-center p-6 border-b border-white/5">
+              <h3 className="text-xl font-bold text-white">{selectedDetail.title}</h3>
+              <button onClick={() => setSelectedDetail(null)} className="text-secondary-foreground hover:text-white transition-colors p-1 rounded-lg hover:bg-white/5">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="p-2">
+              {getDetailContent()}
+            </div>
+            <div className="p-4 border-t border-white/5 flex justify-end">
+              <button onClick={() => setSelectedDetail(null)} className="px-5 py-2 rounded-xl bg-white/5 text-white hover:bg-white/10 transition-colors font-medium">Kapat</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

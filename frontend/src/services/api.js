@@ -38,4 +38,9 @@ export const api = {
   addEvent: (data) => request('/events', { method: 'POST', body: JSON.stringify(data) }),
   updateEvent: (id, data) => request(`/events/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteEvent: (id) => request(`/events/${id}`, { method: 'DELETE' }),
+
+  getServices: () => request('/services'),
+  addService: (data) => request('/services', { method: 'POST', body: JSON.stringify(data) }),
+  updateService: (id, data) => request(`/services/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteService: (id) => request(`/services/${id}`, { method: 'DELETE' }),
 };

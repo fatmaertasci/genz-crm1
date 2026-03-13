@@ -1,13 +1,13 @@
 {
   "customers": [
     {
-      "id": "cust_bfe8b65c",
-      "createdAt": "2026-03-13T18:58:30.151Z",
-      "name": "pıyt ",
+      "id": "cust_6d1f2767",
+      "createdAt": "2026-03-13T19:41:18.304Z",
+      "name": "pıyt",
       "email": "piyt@gmail.com",
-      "phone": "+908645526326626",
+      "phone": "454654654545455",
       "status": "Active",
-      "activeServices": ""
+      "activeServices": "ööpö"
     }
   ],
   "tasks": [
@@ -20,22 +20,64 @@
       "status": "To Do",
       "dueDate": "2026-03-27",
       "assignedUser": "",
-      "updatedAt": "2026-03-13T19:07:53.591Z"
+      "updatedAt": "2026-03-13T19:38:57.029Z"
     }
   ],
-  "deals": [],
+  "deals": [
+    {
+      "id": "deal_dceb455b",
+      "createdAt": "2026-03-13T19:26:46.622Z",
+      "name": "pıyt",
+      "customer": "pıyt",
+      "value": 1000,
+      "status": "Active",
+      "startDate": "2026-03-20",
+      "endDate": "2026-03-30",
+      "updatedAt": "2026-03-13T19:52:11.747Z"
+    }
+  ],
   "payments": [
     {
       "id": "pay_c9ea8590",
       "createdAt": "2026-03-13T18:56:39.107Z",
       "customer": "bebet",
       "amount": 1000,
-      "status": "Pending",
-      "paymentDate": "2026-03-27",
-      "dueDate": "2026-04-04",
-      "method": "Bank Transfer"
+      "status": "Overdue",
+      "paymentDate": "2026-03-06",
+      "dueDate": "2026-03-05",
+      "method": "Bank Transfer",
+      "service": "",
+      "updatedAt": "2026-03-13T19:48:35.819Z"
+    },
+    {
+      "id": "pay_71f90fc0",
+      "createdAt": "2026-03-13T19:43:54.495Z",
+      "customer": "pıyt",
+      "service": "web",
+      "amount": 21551,
+      "status": "Overdue",
+      "paymentDate": "2026-03-01",
+      "dueDate": "2026-03-03",
+      "method": "Bank Transfer",
+      "updatedAt": "2026-03-13T19:44:56.746Z"
     }
   ],
   "notes": [],
-  "users": []
+  "users": [],
+  "services": [
+    {
+      "id": "srv_c615b6e5",
+      "createdAt": "2026-03-13T19:37:52.744Z",
+      "name": "web",
+      "description": "tas",
+      "duration": "ay"
+    },
+    {
+      "id": "srv_39fe7b1b",
+      "createdAt": "2026-03-13T19:38:37.856Z",
+      "name": "ööpö",
+      "description": "çöşöpşpş",
+      "duration": "ş"
+    }
+  ]
 }

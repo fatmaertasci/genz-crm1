@@ -11,13 +11,19 @@ const COLUMNS = [
 
 export default function Deals() {
   const [deals, setDeals] = useState([]);
+  const [services, setServices] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({ name: '', customer: '', value: '', status: 'Lead', startDate: '', endDate: '' });
+  const [draggedDeal, setDraggedDeal] = useState(null);
+  const [formData, setFormData] = useState({ name: '', customer: '', service: '', value: '', status: 'Lead', startDate: '', endDate: '' });
 
   const loadDeals = async () => {
     try {
-      const data = await api.getDeals();
-      setDeals(data || []);
+      const [dealsData, servicesData] = await Promise.all([
+        api.getDeals(),
+        api.getServices()
+      ]);
+      setDeals(dealsData || []);
+      setServices(servicesData || []);
     } catch (err) {
       console.error(err);
     }
@@ -30,7 +36,7 @@ export default function Deals() {
     try {
       await api.addDeal({ ...formData, value: Number(formData.value) });
       setIsModalOpen(false);
-      setFormData({ name: '', customer: '', value: '', status: 'Lead', startDate: '', endDate: '' });
+      setFormData({ name: '', customer: '', service: '', value: '', status: 'Lead', startDate: '', endDate: '' });
       loadDeals();
     } catch (err) {
       console.error(err);
@@ -44,6 +50,34 @@ export default function Deals() {
       loadDeals();
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleDragStart = (e, deal) => {
+    setDraggedDeal(deal);
+    e.dataTransfer.setData('text/plain', deal.id.toString());
+    e.target.style.opacity = '0.5';
+  };
+
+  const handleDragEnd = (e) => {
+    e.target.style.opacity = '1';
+    setDraggedDeal(null);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.currentTarget.classList.add('bg-white/5');
+  };
+
+  const handleDragLeave = (e) => {
+    e.currentTarget.classList.remove('bg-white/5');
+  };
+
+  const handleDrop = (e, statusId) => {
+    e.preventDefault();
+    e.currentTarget.classList.remove('bg-white/5');
+    if (draggedDeal && draggedDeal.status !== statusId) {
+      moveDeal(draggedDeal, statusId);
     }
   };
 
@@ -83,9 +117,20 @@ export default function Deals() {
                 </div>
               </div>
               
-              <div className="flex-1 p-4 space-y-4 overflow-y-auto">
+              <div 
+                className="flex-1 p-4 space-y-4 overflow-y-auto transition-colors"
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={(e) => handleDrop(e, col.id)}
+              >
                 {colDeals.map(deal => (
-                  <div key={deal.id} className="glow-card p-4 bg-primary group cursor-pointer hover:-translate-y-1 transition-transform border border-white/5 hover:border-accent-purple/30">
+                  <div 
+                    key={deal.id} 
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, deal)}
+                    onDragEnd={handleDragEnd}
+                    className="glow-card p-4 bg-primary group cursor-grab active:cursor-grabbing hover:-translate-y-1 transition-transform border border-white/5 hover:border-accent-purple/30"
+                  >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
                         <h4 className="text-white font-medium mb-1 truncate pr-2">{deal.name}</h4>
@@ -143,6 +188,19 @@ export default function Deals() {
               <div>
                 <label className="block text-sm font-medium text-secondary-foreground mb-1.5">Fırsat Adı</label>
                 <input required type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-accent-purple/50 transition-all" placeholder="örn. Web Sitesi Yenileme" />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-secondary-foreground mb-1.5">Müşteri / Şirket</label>
+                  <input required type="text" value={formData.customer} onChange={e => setFormData({...formData, customer: e.target.value})} className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-accent-purple/50 transition-all" placeholder="Acme A.Ş." />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-foreground mb-1.5">İlgili Hizmet</label>
+                  <select value={formData.service} onChange={e => setFormData({...formData, service: e.target.value})} className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-accent-purple/50 transition-all appearance-none cursor-pointer">
+                    <option value="">Seçiniz...</option>
+                    {services.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                  </select>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>

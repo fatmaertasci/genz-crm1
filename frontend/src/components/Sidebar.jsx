@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, CheckSquare, Briefcase, CreditCard, BarChart, MessageSquare, Calendar, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, CheckSquare, Briefcase, CreditCard, BarChart, MessageSquare, Calendar, Settings, Bell, Package } from 'lucide-react';
 
 const navItems = [
   { name: 'Panel', path: '/', icon: LayoutDashboard },
@@ -9,6 +9,8 @@ const navItems = [
   { name: 'Ödemeler', path: '/payments', icon: CreditCard },
   { name: 'Raporlar', path: '/reports', icon: BarChart },
   { name: 'Takvim', path: '/calendar', icon: Calendar },
+  { name: 'Hizmetler', path: '/services', icon: Package },
+  { name: 'Bildirimler', path: '/notifications', icon: Bell },
   { name: 'Ayarlar', path: '/settings', icon: Settings },
 ];
 

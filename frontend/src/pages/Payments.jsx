@@ -1,22 +1,46 @@
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
-import { Plus, Search, Trash2, X, CreditCard, DollarSign } from 'lucide-react';
+import { Plus, Search, Trash2, X, CreditCard, DollarSign, Edit2 } from 'lucide-react';
 
 export default function Payments() {
   const [payments, setPayments] = useState([]);
   const [customers, setCustomers] = useState([]);
+  const [services, setServices] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [formData, setFormData] = useState({ customer: '', amount: '', status: 'Pending', paymentDate: '', dueDate: '', method: 'Bank Transfer' });
+  const [formData, setFormData] = useState({ customer: '', service: '', amount: '', status: 'Pending', paymentDate: '', dueDate: '', method: 'Bank Transfer' });
+  const [editingId, setEditingId] = useState(null);
 
   const loadData = async () => {
     try {
-      const [paymentsData, customersData] = await Promise.all([
+      const [paymentsData, customersData, servicesData] = await Promise.all([
         api.getPayments(),
-        api.getCustomers()
+        api.getCustomers(),
+        api.getServices()
       ]);
-      setPayments(paymentsData || []);
+
+      const todayDate = new Date();
+      const todayStr = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
+
+      // Otomatik Gecikmiş (Overdue) kontrolü
+      const updatedPayments = await Promise.all((paymentsData || []).map(async (p) => {
+        if (p.status !== 'Paid' && p.dueDate) {
+          if (p.dueDate < todayStr && p.status !== 'Overdue') {
+            const updated = { ...p, status: 'Overdue' };
+            await api.updatePayment(p.id, updated);
+            return updated;
+          } else if (p.dueDate >= todayStr && p.status === 'Overdue') {
+            const updated = { ...p, status: 'Pending' };
+            await api.updatePayment(p.id, updated);
+            return updated;
+          }
+        }
+        return p;
+      }));
+
+      setPayments(updatedPayments);
       setCustomers(customersData || []);
+      setServices(servicesData || []);
     } catch (err) {
       console.error(err);
     }
@@ -27,9 +51,28 @@ export default function Payments() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await api.addPayment({ ...formData, amount: Number(formData.amount) });
+      let finalStatus = formData.status;
+      if (formData.status !== 'Paid' && formData.dueDate) {
+        const todayDate = new Date();
+        const todayStr = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
+        
+        if (formData.dueDate < todayStr) {
+          finalStatus = 'Overdue';
+        } else if (finalStatus === 'Overdue') {
+          finalStatus = 'Pending';
+        }
+      }
+
+      const payload = { ...formData, amount: Number(formData.amount), status: finalStatus };
+
+      if (editingId) {
+        await api.updatePayment(editingId, payload);
+      } else {
+        await api.addPayment(payload);
+      }
       setIsModalOpen(false);
-      setFormData({ customer: '', amount: '', status: 'Pending', paymentDate: '', dueDate: '', method: 'Bank Transfer' });
+      setEditingId(null);
+      setFormData({ customer: '', service: '', amount: '', status: 'Pending', paymentDate: '', dueDate: '', method: 'Bank Transfer' });
       loadData();
     } catch (err) {
       console.error(err);
@@ -41,6 +84,20 @@ export default function Payments() {
       await api.deletePayment(id);
       loadData();
     }
+  };
+
+  const handleEdit = (payment) => {
+    setFormData({
+      customer: payment.customer,
+      service: payment.service || '',
+      amount: payment.amount,
+      status: payment.status,
+      paymentDate: payment.paymentDate,
+      dueDate: payment.dueDate,
+      method: payment.method
+    });
+    setEditingId(payment.id);
+    setIsModalOpen(true);
   };
 
   const filtered = payments.filter(p => p.customer.toLowerCase().includes(search.toLowerCase()));
@@ -65,7 +122,11 @@ export default function Payments() {
           <h1 className="text-3xl font-bold gradient-text pb-1">Ödemeler</h1>
           <p className="text-secondary-foreground text-sm">Faturalandırma ve gelen geliri takip edin.</p>
         </div>
-        <button onClick={() => setIsModalOpen(true)} className="bg-gradient-to-r from-accent-purple to-accent-indigo hover:from-indigo-500 hover:to-purple-600 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-[0_0_20px_rgba(139,92,246,0.4)] flex items-center space-x-2">
+        <button onClick={() => {
+          setEditingId(null);
+          setFormData({ customer: '', service: '', amount: '', status: 'Pending', paymentDate: '', dueDate: '', method: 'Bank Transfer' });
+          setIsModalOpen(true);
+        }} className="bg-gradient-to-r from-accent-purple to-accent-indigo hover:from-indigo-500 hover:to-purple-600 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-[0_0_20px_rgba(139,92,246,0.4)] flex items-center space-x-2">
           <Plus size={18} />
           <span>Ödeme Kaydet</span>
         </button>
@@ -111,9 +172,12 @@ export default function Payments() {
                   </td>
                   <td className="px-6 py-4"><StatusBadge status={p.status} /></td>
                   <td className="px-6 py-4">
-                    <div className="flex items-center text-sm text-secondary-foreground">
-                      <CreditCard size={14} className="mr-2" />
-                      {p.method}
+                    <div className="flex flex-col">
+                      <div className="flex items-center text-sm text-secondary-foreground mb-0.5">
+                        <CreditCard size={14} className="mr-2" />
+                        {p.method}
+                      </div>
+                      {p.service && <span className="text-xs text-secondary-foreground">Hizmet: {p.service}</span>}
                     </div>
                   </td>
                   <td className="px-6 py-4">
@@ -124,6 +188,9 @@ export default function Payments() {
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={() => handleEdit(p)} className="p-2 text-secondary-foreground hover:text-blue-400 rounded-lg hover:bg-blue-500/10 transition-colors">
+                        <Edit2 size={16} />
+                      </button>
                       <button onClick={() => handleDelete(p.id)} className="p-2 text-secondary-foreground hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-colors">
                         <Trash2 size={16} />
                       </button>
@@ -150,7 +217,7 @@ export default function Payments() {
           <div className="bg-primary/95 border border-white/10 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden relative">
             <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 to-cyan-500"></div>
             <div className="flex justify-between items-center p-6 border-b border-white/5">
-              <h3 className="text-xl font-bold text-white">Ödeme Kaydet</h3>
+              <h3 className="text-xl font-bold text-white">{editingId ? 'Ödeme Güncelle' : 'Ödeme Kaydet'}</h3>
               <button type="button" onClick={() => setIsModalOpen(false)} className="text-secondary-foreground hover:text-white transition-colors p-1 rounded-lg hover:bg-white/5">
                 <X size={20} />
               </button>
@@ -166,6 +233,15 @@ export default function Payments() {
                     ))}
                   </select>
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-foreground mb-1.5">İlgili Hizmet</label>
+                  <select value={formData.service} onChange={e => setFormData({...formData, service: e.target.value})} className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-accent-purple/50 transition-all appearance-none cursor-pointer">
+                    <option value="">Seçiniz... (Opsiyonel)</option>
+                    {services.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-secondary-foreground mb-1.5">Tutar ($)</label>
                   <input required type="number" value={formData.amount} onChange={e => setFormData({...formData, amount: e.target.value})} className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-accent-purple/50 transition-all" placeholder="1000" />
@@ -202,7 +278,9 @@ export default function Payments() {
               </div>
               <div className="pt-4 flex justify-end space-x-3 border-t border-white/5">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-xl text-secondary-foreground hover:text-white hover:bg-white/5 font-medium transition-colors">İptal</button>
-                <button type="submit" className="px-6 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-cyan-600 hover:to-emerald-600 text-white rounded-xl font-medium shadow-[0_0_15px_rgba(16,185,129,0.3)] transition-all">Kaydı Kaydet</button>
+                <button type="submit" className="px-6 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-cyan-600 hover:to-emerald-600 text-white rounded-xl font-medium shadow-[0_0_15px_rgba(16,185,129,0.3)] transition-all">
+                  {editingId ? 'Güncelle' : 'Kaydı Kaydet'}
+                </button>
               </div>
             </form>
           </div>

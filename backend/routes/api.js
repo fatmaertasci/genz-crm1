@@ -72,4 +72,10 @@ router.post('/events', (req, res) => createEntity('events', 'evt', req, res));
 router.put('/events/:id', (req, res) => updateEntity('events', req, res));
 router.delete('/events/:id', (req, res) => deleteEntity('events', req, res));
 
+// Services
+router.get('/services', (req, res) => getEntity('services', req, res));
+router.post('/services', (req, res) => createEntity('services', 'srv', req, res));
+router.put('/services/:id', (req, res) => updateEntity('services', req, res));
+router.delete('/services/:id', (req, res) => deleteEntity('services', req, res));
+
 export default router;

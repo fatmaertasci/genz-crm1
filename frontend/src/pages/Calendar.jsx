@@ -4,13 +4,18 @@ import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 
 export default function Calendar() {
   const [events, setEvents] = useState([]);
+  const [customers, setCustomers] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({ title: '', date: '', time: '', type: 'Meeting' });
+  const [formData, setFormData] = useState({ title: '', date: '', time: '', type: 'Meeting', customer: '' });
 
   const loadEvents = async () => {
     try {
-      const data = await api.getEvents();
-      setEvents(data || []);
+      const [eventsData, customersData] = await Promise.all([
+        api.getEvents(),
+        api.getCustomers()
+      ]);
+      setEvents(eventsData || []);
+      setCustomers(customersData || []);
     } catch (err) {
       console.error(err);
     }
@@ -23,7 +28,7 @@ export default function Calendar() {
     try {
       await api.addEvent(formData);
       setIsModalOpen(false);
-      setFormData({ title: '', date: '', time: '', type: 'Meeting' });
+      setFormData({ title: '', date: '', time: '', type: 'Meeting', customer: '' });
       loadEvents();
     } catch (err) {
       console.error(err);
@@ -109,9 +114,20 @@ export default function Calendar() {
               </button>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-secondary-foreground mb-1.5">Etkinlik Adı</label>
-                <input required type="text" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-accent-purple/50 transition-all" placeholder="Toplantı adı..." />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-secondary-foreground mb-1.5">Etkinlik Adı</label>
+                  <input required type="text" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-accent-purple/50 transition-all" placeholder="Toplantı adı..." />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-foreground mb-1.5">İlgili Müşteri (Opsiyonel)</label>
+                  <select value={formData.customer} onChange={e => setFormData({...formData, customer: e.target.value})} className="w-full bg-secondary/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-accent-purple/50 transition-all appearance-none cursor-pointer">
+                    <option value="">Seçiniz...</option>
+                    {customers.map(c => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
