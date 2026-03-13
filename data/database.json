@@ -1,0 +1,41 @@
+{
+  "customers": [
+    {
+      "id": "cust_bfe8b65c",
+      "createdAt": "2026-03-13T18:58:30.151Z",
+      "name": "pıyt ",
+      "email": "piyt@gmail.com",
+      "phone": "+908645526326626",
+      "status": "Active",
+      "activeServices": ""
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_e0a5f968",
+      "createdAt": "2026-03-13T18:15:17.966Z",
+      "title": "love",
+      "description": "",
+      "priority": "Medium",
+      "status": "To Do",
+      "dueDate": "2026-03-27",
+      "assignedUser": "",
+      "updatedAt": "2026-03-13T19:07:53.591Z"
+    }
+  ],
+  "deals": [],
+  "payments": [
+    {
+      "id": "pay_c9ea8590",
+      "createdAt": "2026-03-13T18:56:39.107Z",
+      "customer": "bebet",
+      "amount": 1000,
+      "status": "Pending",
+      "paymentDate": "2026-03-27",
+      "dueDate": "2026-04-04",
+      "method": "Bank Transfer"
+    }
+  ],
+  "notes": [],
+  "users": []
+}
